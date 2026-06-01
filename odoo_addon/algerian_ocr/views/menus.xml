@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Top-level menu -->
+    <menuitem id="menu_algerian_ocr_root"
+              name="Document OCR"
+              sequence="50"
+              web_icon="algerian_ocr,static/src/img/icon.png"
+              groups="base.group_user"/>
+
+    <!-- New Scan -->
+    <menuitem id="menu_ocr_new_scan"
+              name="New Scan"
+              parent="menu_algerian_ocr_root"
+              action="action_ocr_scan"
+              sequence="10"
+              groups="base.group_user"/>
+
+    <!-- Scan History -->
+    <menuitem id="menu_ocr_history"
+              name="Scan History"
+              parent="menu_algerian_ocr_root"
+              action="action_ocr_scan_history"
+              sequence="20"
+              groups="base.group_user"/>
+
+</odoo>

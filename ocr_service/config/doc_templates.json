@@ -1,0 +1,22 @@
+{
+  "id_card": {
+    "fields": ["full_name_ar", "full_name_fr", "nin", "birth_date", "birth_place", "address", "expiry_date", "gender"],
+    "aspect_ratio": "landscape",
+    "languages": ["ar", "fr"]
+  },
+  "birth_cert": {
+    "fields": ["full_name_ar", "full_name_fr", "birth_date", "birth_place", "father_name", "mother_name", "certificate_number", "register_date"],
+    "aspect_ratio": "portrait",
+    "languages": ["ar"]
+  },
+  "residence_cert": {
+    "fields": ["full_name_ar", "full_name_fr", "birth_date", "birth_place", "address", "issue_date", "profession", "duration_months"],
+    "aspect_ratio": "portrait",
+    "languages": ["ar"]
+  },
+  "driving_licence": {
+    "fields": ["full_name_ar", "full_name_fr", "birth_date", "birth_place", "licence_number", "issue_date", "expiry_date", "licence_categories", "nin"],
+    "aspect_ratio": "landscape",
+    "languages": ["ar", "fr"]
+  }
+}

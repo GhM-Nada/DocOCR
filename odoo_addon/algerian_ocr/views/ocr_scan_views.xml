@@ -1,0 +1,346 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ══ Tree view ══ -->
+    <record id="view_ocr_scan_tree" model="ir.ui.view">
+        <field name="name">algerian.ocr.scan.tree</field>
+        <field name="model">algerian.ocr.scan</field>
+        <field name="arch" type="xml">
+            <tree string="OCR Scans" create="true"
+                  decoration-success="state=='done'"
+                  decoration-danger="state=='error'"
+                  decoration-muted="state=='draft'">
+                <field name="scan_date"/>
+                <field name="doc_type"/>
+                <field name="detected_doc_type"/>
+                <field name="confidence" widget="percentage"/>
+                <field name="scanned_by"/>
+                <field name="state" widget="badge"
+                       decoration-success="state=='done'"
+                       decoration-danger="state=='error'"
+                       decoration-info="state=='draft'"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- ══ Form view ══ -->
+    <record id="view_ocr_scan_form" model="ir.ui.view">
+        <field name="name">algerian.ocr.scan.form</field>
+        <field name="model">algerian.ocr.scan</field>
+        <field name="arch" type="xml">
+            <form string="Algerian Document OCR Scanner">
+
+                <header>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,done"/>
+                    <button name="action_scan"   string="▶  Scan Document" type="object"
+                            class="btn-primary"   invisible="state != 'draft'"/>
+                    <button name="action_show_raw_ocr" string="🔍  Show Raw OCR" type="object"
+                            class="btn-secondary"
+                            invisible="not document_file"/>
+                    <button name="action_reset"  string="↺  New Scan"      type="object"
+                            class="btn-secondary" invisible="state == 'draft'"/>
+                </header>
+
+                <sheet>
+                    <!-- Modifier fields must be declared -->
+                    <field name="state"             invisible="1"/>
+                    <field name="detected_doc_type" invisible="1"/>
+                    <field name="raw_debug_json"    invisible="1"/>
+                    <field name="document_file"     invisible="1"/>
+
+                    <!-- ── Title ── -->
+                    <div class="ocr_page_title">
+                        <h1>🪪 Algerian Document OCR Scanner</h1>
+                        <p class="text-muted">Upload a document scan and click <strong>Scan Document</strong> to extract all fields automatically.</p>
+                    </div>
+
+                    <!-- ══ UPLOAD PANEL (draft only) ══ -->
+                    <div class="ocr_upload_panel" invisible="state != 'draft'">
+                        <div class="row">
+                            <div class="col-6">
+                                <div class="ocr_section_header">① Document Type</div>
+                                <field name="doc_type" widget="radio" nolabel="1"/>
+                            </div>
+                            <div class="col-6">
+                                <div class="ocr_section_header">② Upload Scan</div>
+                                <field name="document_file" widget="binary"
+                                       filename="document_filename"
+                                       string="JPEG · PNG · PDF"/>
+                                <field name="document_filename" invisible="1"/>
+                                <div class="ocr_supported_docs">
+                                    <strong>Supported documents:</strong>
+                                    <ul>
+                                        <li>🪪 بطاقة التعريف الوطني — National ID Card</li>
+                                        <li>📄 شهادة الميلاد — Birth Certificate</li>
+                                        <li>🏠 شهادة إقامة — Residence Certificate</li>
+                                        <li>🚗 رخصة السياقة — Driving Licence</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ══ SCAN SUMMARY BAR (after scan) ══ -->
+                    <div class="ocr_summary_bar" invisible="state == 'draft'">
+                        <div class="row">
+                            <div class="col-3 ocr_summary_item">
+                                <span class="ocr_label">Detected Type</span>
+                                <field name="detected_doc_type" readonly="1" nolabel="1"/>
+                            </div>
+                            <div class="col-3 ocr_summary_item">
+                                <span class="ocr_label">OCR Confidence</span>
+                                <field name="confidence" widget="percentage" readonly="1" nolabel="1"/>
+                            </div>
+                            <div class="col-3 ocr_summary_item">
+                                <span class="ocr_label">Scanned At</span>
+                                <field name="scan_date" readonly="1" nolabel="1"/>
+                            </div>
+                            <div class="col-3 ocr_summary_item">
+                                <span class="ocr_label">By</span>
+                                <field name="scanned_by" readonly="1" nolabel="1"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Error -->
+                    <div class="alert alert-danger" invisible="state != 'error'">
+                        <strong>⚠ OCR Error — </strong>
+                        <field name="error_message" readonly="1" nolabel="1"/>
+                    </div>
+
+                    <!-- ════════════════════════════════════════════════
+                         NATIONAL ID CARD
+                         ════════════════════════════════════════════════ -->
+                    <div class="ocr_result_card id_card_card"
+                         invisible="detected_doc_type != 'national_id_card'">
+                        <div class="ocr_card_header id_card_header">
+                            🪪   بطاقة التعريف الوطنية  ·  National ID Card
+                        </div>
+                        <div class="row ocr_fields_row">
+                            <div class="col-6">
+                                <table class="ocr_fields_table">
+                                    <tr><td class="ocr_field_label">نوع الوثيقة / Document Type</td>
+                                        <td><field name="id_document_type" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">الدولة / Country</td>
+                                        <td><field name="id_country" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">رقم البطاقة / Card Number</td>
+                                        <td><field name="id_card_number" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">الرقم الوطني / NIN</td>
+                                        <td><field name="id_national_id_number" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">الاسم / Name</td>
+                                        <td><field name="id_name" readonly="1" nolabel="1"
+                                                   style="direction:rtl;font-size:1.05em;"/></td></tr>
+                                </table>
+                            </div>
+                            <div class="col-6">
+                                <table class="ocr_fields_table">
+                                    <tr><td class="ocr_field_label">تاريخ الميلاد / Birth Date</td>
+                                        <td><field name="id_birth_date" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">سنة الميلاد / Year of Birth</td>
+                                        <td><field name="id_year_of_birth" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">تاريخ الإصدار / Issue Date</td>
+                                        <td><field name="id_issue_date" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">تاريخ الانتهاء / Expiry Date</td>
+                                        <td><field name="id_expiry_date" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">الجنس / Gender</td>
+                                        <td><field name="id_gender" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">فصيلة الدم / Blood Type</td>
+                                        <td><field name="id_blood_type" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">مكان الميلاد / Birth Place</td>
+                                        <td><field name="id_birth_place" readonly="1" nolabel="1"/></td></tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ════════════════════════════════════════════════
+                         BIRTH CERTIFICATE
+                         ════════════════════════════════════════════════ -->
+                    <div class="ocr_result_card birth_cert_card"
+                         invisible="detected_doc_type != 'birth_certificate'">
+                        <div class="ocr_card_header birth_cert_header">
+                            📄   شهادة الميلاد  ·  Birth Certificate
+                        </div>
+                        <div class="row ocr_fields_row">
+                            <div class="col-6">
+                                <table class="ocr_fields_table">
+                                    <tr><td class="ocr_field_label">نوع الوثيقة / Document Type</td>
+                                        <td><field name="bc_document_type" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">الدولة / Country</td>
+                                        <td><field name="bc_country" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">رقم الشهادة / Certificate No.</td>
+                                        <td><field name="bc_certificate_number" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">الاسم الكامل / Full Name</td>
+                                        <td><field name="bc_full_name" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">الجنس / Gender</td>
+                                        <td><field name="bc_gender" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">مكان الميلاد / Place of Birth</td>
+                                        <td><field name="bc_place_of_birth" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">تاريخ الميلاد / Date of Birth</td>
+                                        <td><field name="bc_date_of_birth" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">ساعة الميلاد / Time of Birth</td>
+                                        <td><field name="bc_time_of_birth" readonly="1" nolabel="1"/></td></tr>
+                                </table>
+                            </div>
+                            <div class="col-6">
+                                <table class="ocr_fields_table">
+                                    <tr><td class="ocr_field_label">اسم الأب / Father's Name</td>
+                                        <td><field name="bc_fathers_name" readonly="1" nolabel="1"
+                                                   style="direction:rtl;"/></td></tr>
+                                    <tr><td class="ocr_field_label">اسم الأم / Mother's Name</td>
+                                        <td><field name="bc_mothers_name" readonly="1" nolabel="1"
+                                                   style="direction:rtl;"/></td></tr>
+                                    <tr><td class="ocr_field_label">محل الإقامة / Residence</td>
+                                        <td><field name="bc_residence" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">تاريخ التصريح / Declaration Date</td>
+                                        <td><field name="bc_declaration_date" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">المصرّح / Declarant</td>
+                                        <td><field name="bc_declarant" readonly="1" nolabel="1"
+                                                   style="direction:rtl;"/></td></tr>
+                                    <tr><td class="ocr_field_label">تاريخ التوثيق / Certification Date</td>
+                                        <td><field name="bc_certification_date" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">ضابط الحالة المدنية / Civil Officer</td>
+                                        <td><field name="bc_civil_status_officer" readonly="1" nolabel="1"/></td></tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ════════════════════════════════════════════════
+                         RESIDENCE CERTIFICATE
+                         ════════════════════════════════════════════════ -->
+                    <div class="ocr_result_card residence_card"
+                         invisible="detected_doc_type != 'residence_certificate'">
+                        <div class="ocr_card_header residence_header">
+                            🏠   شهادة إقامة  ·  Residence Certificate
+                        </div>
+                        <div class="row ocr_fields_row">
+                            <div class="col-6">
+                                <table class="ocr_fields_table">
+                                    <tr><td class="ocr_field_label">نوع الوثيقة / Document Type</td>
+                                        <td><field name="rc_document_type" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">الدولة / Country</td>
+                                        <td><field name="rc_country" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">الوزارة / Ministry</td>
+                                        <td><field name="rc_ministry" readonly="1" nolabel="1"
+                                                   style="direction:rtl;"/></td></tr>
+                                    <tr><td class="ocr_field_label">الولاية / Province</td>
+                                        <td><field name="rc_province" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">الدائرة / District</td>
+                                        <td><field name="rc_district" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">البلدية / Municipality</td>
+                                        <td><field name="rc_municipality" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">رقم المرجع / Reference No.</td>
+                                        <td><field name="rc_reference_number" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">الغرض / Purpose</td>
+                                        <td><field name="rc_purpose" readonly="1" nolabel="1"/></td></tr>
+                                </table>
+                            </div>
+                            <div class="col-6">
+                                <table class="ocr_fields_table">
+                                    <tr><td class="ocr_field_label">الاسم الكامل / Full Name</td>
+                                        <td><field name="rc_full_name" readonly="1" nolabel="1"
+                                                   style="direction:rtl;font-size:1.05em;"/></td></tr>
+                                    <tr><td class="ocr_field_label">الاسم اللاتيني / Latin Name</td>
+                                        <td><field name="rc_latin_name" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">تاريخ الميلاد / Birth Date</td>
+                                        <td><field name="rc_birth_date" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">المهنة / Profession</td>
+                                        <td><field name="rc_profession" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">العنوان / Address</td>
+                                        <td><field name="rc_address" readonly="1" nolabel="1"
+                                                   style="direction:rtl;"/></td></tr>
+                                    <tr><td class="ocr_field_label">مدة الإقامة / Residence Since</td>
+                                        <td><field name="rc_residence_since" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">تاريخ الإصدار / Issue Date</td>
+                                        <td><field name="rc_issue_date" readonly="1" nolabel="1"/></td></tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ════════════════════════════════════════════════
+                         DRIVING LICENCE
+                         ════════════════════════════════════════════════ -->
+                    <div class="ocr_result_card driving_card"
+                         invisible="detected_doc_type != 'driving_license'">
+                        <div class="ocr_card_header driving_header">
+                            🚗   رخصة السياقة  ·  Driving Licence
+                        </div>
+                        <div class="row ocr_fields_row">
+                            <div class="col-6">
+                                <table class="ocr_fields_table">
+                                    <tr><td class="ocr_field_label">نوع الوثيقة / Document Type</td>
+                                        <td><field name="dl_document_type" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">الدولة / Country</td>
+                                        <td><field name="dl_country" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">رقم الرخصة / Licence No.</td>
+                                        <td><field name="dl_license_number" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">اللقب / Surname</td>
+                                        <td><field name="dl_surname" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">الاسم / Given Name</td>
+                                        <td><field name="dl_given_name" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">الجنس / Gender</td>
+                                        <td><field name="dl_gender" readonly="1" nolabel="1"/></td></tr>
+                                </table>
+                            </div>
+                            <div class="col-6">
+                                <table class="ocr_fields_table">
+                                    <tr><td class="ocr_field_label">تاريخ الميلاد / Birth Date</td>
+                                        <td><field name="dl_birth_date" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">الرقم الشخصي / Personal No.</td>
+                                        <td><field name="dl_personal_number" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">تاريخ الإصدار / Issue Date</td>
+                                        <td><field name="dl_issue_date" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">تاريخ الانتهاء / Expiry Date</td>
+                                        <td><field name="dl_expiry_date" readonly="1" nolabel="1"/></td></tr>
+                                    <tr><td class="ocr_field_label">الفئات / Categories</td>
+                                        <td><field name="dl_categories" readonly="1" nolabel="1"/></td></tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ── Raw JSON (debug) ── -->
+                    <div class="ocr_raw_section" invisible="state != 'done'">
+                        <details>
+                            <summary class="ocr_raw_toggle">▶ Raw OCR Response (JSON)</summary>
+                            <field name="raw_json" readonly="1" nolabel="1"
+                                   widget="code" options="{'mode': 'json'}"/>
+                        </details>
+                    </div>
+
+                    <!-- ── Raw PaddleOCR debug panel ── -->
+                    <div class="ocr_raw_section" invisible="not raw_debug_json">
+                        <separator string="Raw PaddleOCR Detections (Debug)"/>
+                        <div class="alert alert-secondary" style="font-family: monospace; font-size: 0.82em; white-space: pre-wrap;">
+                            <field name="raw_debug_json" readonly="1" nolabel="1"
+                                   style="font-family:monospace; font-size:0.82em; white-space:pre-wrap;"/>
+                        </div>
+                        <p class="text-muted" style="font-size:0.8em;">
+                            Columns: # | cy (vertical 0=top 1=bottom) | cx (horizontal 0=left 1=right) | confidence | detected text
+                        </p>
+                    </div>
+
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ══ Actions ══ -->
+    <record id="action_ocr_scan" model="ir.actions.act_window">
+        <field name="name">New OCR Scan</field>
+        <field name="res_model">algerian.ocr.scan</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="context">{'default_state': 'draft'}</field>
+    </record>
+
+    <record id="action_ocr_scan_history" model="ir.actions.act_window">
+        <field name="name">Scan History</field>
+        <field name="res_model">algerian.ocr.scan</field>
+        <field name="view_mode">tree,form</field>
+        <field name="target">current</field>
+    </record>
+
+</odoo>

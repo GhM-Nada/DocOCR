@@ -1,0 +1,46 @@
+# Web framework
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+python-multipart==0.0.9
+httpx==0.27.0
+
+# Image processing
+opencv-python-headless==4.9.0.80
+Pillow==10.3.0
+scikit-image==0.23.2
+numpy==1.26.4
+albumentations==1.4.6
+
+# Layout detection — YOLOv8n
+ultralytics==8.2.0
+huggingface-hub==0.23.0
+
+# OCR pipeline — PaddleOCR PP-OCRv4
+paddlepaddle==2.6.2; sys_platform != "linux" or platform_machine != "aarch64"
+paddleocr==2.7.3
+
+# OCR fallback
+easyocr==1.7.1
+
+# ONNX Runtime (includes both CPU and CUDA execution providers >= 1.16)
+onnxruntime==1.18.0
+
+# Arabic NLP post-correction
+camel-tools==1.5.2
+
+# French spellcheck
+pyspellchecker==0.7.3
+
+# Data validation & serialization
+pydantic==2.7.1
+jsonschema==4.22.0
+
+# PDF handling
+img2pdf==0.5.1
+pypdf==4.2.0
+
+# Utilities
+python-dotenv==1.0.1
+structlog==24.2.0
+tenacity==8.3.0
+requests==2.32.2

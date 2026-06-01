@@ -1,0 +1,88 @@
+services:
+  ocr-api:
+    build:
+      context: ./ocr_service
+      dockerfile: Dockerfile
+    container_name: algerian_ocr_api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - OCR_CONFIDENCE_THRESHOLD=0.65
+      - OCR_MAX_WORKERS=2
+      - MODEL_DIR=/app/models
+      - LOG_LEVEL=info
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ocr_models:/app/models
+      - ocr_logs:/app/logs
+    networks:
+      - ocr_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 20s
+      retries: 5
+      start_period: 120s
+    depends_on:
+      db:
+        condition: service_healthy
+
+  odoo:
+    image: odoo:17.0
+    container_name: algerian_odoo
+    restart: unless-stopped
+    ports:
+      - "8069:8069"
+    environment:
+      - HOST=db
+      - USER=odoo
+      - PASSWORD=odoo_password
+    volumes:
+      - odoo_data:/var/lib/odoo
+      - ./odoo_addon:/mnt/extra-addons
+      - ./docker/odoo.conf:/etc/odoo/odoo.conf
+    networks:
+      - ocr_network
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8069/web/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    # Install Python deps needed by the algerian_ocr addon
+    command: >
+      bash -c "pip install --quiet img2pdf requests &&
+               /entrypoint.sh odoo"
+
+  db:
+    image: postgres:15
+    container_name: algerian_ocr_db
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=odoo
+      - POSTGRES_USER=odoo
+      - POSTGRES_PASSWORD=odoo_password
+      - PGDATA=/var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - ocr_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U odoo -d odoo"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  ocr_models:
+  ocr_logs:
+  odoo_data:
+  postgres_data:
+
+networks:
+  ocr_network:
+    driver: bridge
